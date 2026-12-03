@@ -1,0 +1,16 @@
+diff --git a/src/gallium/drivers/panfrost/pan_cmdstream.c b/src/gallium/drivers/panfrost/pan_cmdstream.c
+index 926aa09f..03f6ffd6 100644
+--- a/src/gallium/drivers/panfrost/pan_cmdstream.c
++++ b/src/gallium/drivers/panfrost/pan_cmdstream.c
+@@ -1891,8 +1891,9 @@ panfrost_create_sampler_view_bo(struct panfrost_sampler_view *so,
+    }
+ 
+    if (desc->layout == UTIL_FORMAT_LAYOUT_ASTC) {
+-      iview.astc.narrow =
+-         so->base.astc_decode_format == PIPE_ASTC_DECODE_FORMAT_UNORM8;
++      /* Force LDR ASTC to decode narrow (RGBA8). Wide (RGBA16F) decode
++       * produces rainbow color banding; HDR ASTC still uses wide decode. */
++      iview.astc.narrow = !util_format_is_astc_hdr(format);
+       iview.astc.hdr = util_format_is_astc_hdr(format);
+    }
+ 

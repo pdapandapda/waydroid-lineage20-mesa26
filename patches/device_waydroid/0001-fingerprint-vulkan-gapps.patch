@@ -1,0 +1,33 @@
+diff --git a/BoardConfig.mk b/BoardConfig.mk
+index 662400f..511a237 100644
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -69,3 +69,6 @@ TARGET_USERIMAGES_SPARSE_EXT_DISABLED := true
+ BUILD_BROKEN_DUP_RULES := true
+ 
+ BUILD_BROKEN_VINTF_PRODUCT_COPY_FILES := true
++
++# MindTheGapps prebuilt ELF copy files
++BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+diff --git a/device.mk b/device.mk
+index 7c17ece..b78249b 100644
+--- a/device.mk
++++ b/device.mk
+@@ -246,3 +246,17 @@ endif
+ # Updater
+ PRODUCT_PACKAGES += \
+     WaydroidUpdater
++
++# 去掉 test-keys（tags 才是反作弊检测点；type 保持 userdebug，否则 ro.build.type=user
++# 会激活 Build.isBuildConsistent() 校验，在 Waydroid 非标准环境下必然失败并弹"系统文件错误"）
++BUILD_FINGERPRINT := waydroid/lineage_waydroid_arm64/waydroid_arm64:13/TQ3A.230901.001/10750268:userdebug/release-keys
++PRODUCT_BUILD_PROP_OVERRIDES += \
++    PRIVATE_BUILD_DESC="lineage_waydroid_arm64-userdebug 13 TQ3A.230901.001 10750268 release-keys" \
++    BUILD_VERSION_TAGS="release-keys"
++
++# Vulkan HAL: RK3588 / Mali-G610 uses panfrost
++PRODUCT_VENDOR_PROPERTIES += \
++    ro.hardware.vulkan=panfrost
++
++# MindTheGapps (arm64)
++$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
