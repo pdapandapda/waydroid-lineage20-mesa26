@@ -59,9 +59,10 @@ cd device/waydroid/waydroid
 git apply /path/to/waydroid-lineage20-mesa26/patches/device_waydroid/0001-fingerprint-vulkan-gapps.patch
 cd ../../..
 
-# 3. build/make（vendor 分区 tags 去 test-keys）
+# 3. build/make（tags 去 test-keys + ro.debuggable=0）
 cd build/make
 git apply /path/to/waydroid-lineage20-mesa26/patches/build_make/0001-sysprop-release-keys.patch
+git apply /path/to/waydroid-lineage20-mesa26/patches/build_make/0002-main-debuggable-0.patch
 cd ../..
 ```
 
@@ -117,7 +118,7 @@ sudo waydroid session start
 ### 3. device/waydroid（patches/device_waydroid/）
 
 - `device.mk`：
-  - `BUILD_FINGERPRINT` + `BUILD_VERSION_TAGS=release-keys` → 去掉 test-keys（规避反作弊壳检测；**type 保持 userdebug**，否则 `ro.build.type=user` 会激活 `Build.isBuildConsistent()` 校验并弹"系统文件错误"）
+  - `BUILD_FINGERPRINT`（variant 写成 `user`）+ `BUILD_VERSION_TAGS=release-keys` → 指纹去掉 `userdebug` 字样 + 去 test-keys（规避反作弊壳检测）
   - `ro.hardware.vulkan=panfrost` → Vulkan 加载器正确加载 `vulkan.panfrost.so`
   - `$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)` → 引入 MindTheGapps
 - `BoardConfig.mk`：`BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true`（GApps prebuilt ELF）
@@ -125,10 +126,14 @@ sudo waydroid session start
 ### 4. build/make（patches/build_make/）
 
 - `core/sysprop.mk`：vendor/product 分区 `ro.*.build.tags=release-keys`（与 system 分区对齐，全分区去 test-keys）
+- `core/main.mk`：userdebug 变体也清空 `enable_target_debugging` → `ro.debuggable=0`（LIAPP "Rooting" 检测的核心信号）
 
 ## 说明
 
 - `ro.build.type` 保持 `userdebug` 是**有意为之**：改 `user` 会触发
   `Build.isBuildConsistent()` 校验，在 Waydroid 非标准环境下必然弹"系统文件错误"。
-  test-keys 是 `ro.build.tags`（签名），与 `type`（变体）无关，去 test-keys 只改 tags 即可。
+- 反作弊（如 LIAPP）的 "Rooting" 检测核心信号是 `ro.debuggable=1`（userdebug 变体硬编码）
+  和指纹里的 `userdebug`/`test-keys` 字样。本配置通过 main.mk 让 `ro.debuggable=0`、
+  指纹 variant 写成 `user`、tags 写成 `release-keys` 来规避。
+- `ro.debuggable=0` 会使 adb root 失效（`waydroid shell` 走 LXC 不受影响）。
 - `user` 变体编译不过：`SELINUX_IGNORE_NEVERALLOWS := true` 在 user 构建里硬性报错。
